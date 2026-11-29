@@ -1,0 +1,127 @@
+name: Zero-Cost Autonomous Product Factory
+
+on:
+  workflow_dispatch:
+    inputs:
+      prompt:
+        description: "Hackathon problem or idea prompt"
+        required: true
+        type: string
+      mode:
+        description: "multi_prototype | multi_idea | single_mvp"
+        required: true
+        default: "multi_prototype"
+        type: string
+      count:
+        description: "Number of prototypes (1 to 3)"
+        required: true
+        default: "2"
+        type: string
+      max_repairs:
+        description: "Max autonomous repair loops per prototype (0 to 4)"
+        required: true
+        default: "3"
+        type: string
+      max_minutes:
+        description: "Soft time budget in minutes (5 to 22)"
+        required: true
+        default: "18"
+        type: string
+      run_id:
+        description: "Existing run_id to resume (leave blank for a new run)"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  run-factory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    concurrency:
+      group: factory-${{ github.repository }}
+      cancel-in-progress: false
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install factory dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install httpx pytest
+
+      - name: Execute Autonomous Factory
+        id: factory_exec
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_MODELS: ${{ vars.GEMINI_MODELS || 'gemini-2.5-flash,gemini-2.5-flash-lite' }}
+          GROQ_MODELS: ${{ vars.GROQ_MODELS || 'llama-3.3-70b-versatile,llama-3.1-8b-instant' }}
+          FACTORY_PROMPT: ${{ inputs.prompt }}
+          FACTORY_MODE: ${{ inputs.mode }}
+          FACTORY_COUNT: ${{ inputs.count }}
+          FACTORY_MAX_REPAIRS: ${{ inputs.max_repairs }}
+          FACTORY_MAX_MINUTES: ${{ inputs.max_minutes }}
+          FACTORY_RUN_ID: ${{ inputs.run_id }}
+        run: |
+          set +e
+          python factory.py
+          EXIT_CODE=$?
+          set -e
+          echo "exit_code=$EXIT_CODE" >> "$GITHUB_OUTPUT"
+          exit "$EXIT_CODE"
+
+      - name: Write GitHub Step Summary
+        if: always()
+        run: |
+          python - << 'PY'
+          import os
+          from pathlib import Path
+
+          summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+          runs = sorted(Path("factory_runs").glob("run_*")) if Path("factory_runs").exists() else []
+          lines = ["# Factory Run Summary", ""]
+          if not runs:
+              lines.append("No run directory found.")
+          else:
+              latest = runs[-1]
+              lines.append(f"- **Run ID:** `{latest.name}`")
+              summary_file = latest / "SUMMARY.md"
+              if summary_file.exists():
+                  lines.append("")
+                  lines.append(summary_file.read_text(encoding="utf-8"))
+          text = "\n".join(lines)
+          if summary_path:
+              with open(summary_path, "a", encoding="utf-8") as f:
+                  f.write(text + "\n")
+          print(text)
+          PY
+
+      - name: Commit checkpoints and generated artifacts
+        if: always()
+        run: |
+          git config user.name "factory-bot"
+          git config user.email "factory-bot@users.noreply.github.com"
+          find factory_runs -type d -name "__pycache__" -prune -exec rm -rf {} + 2>/dev/null || true
+          find factory_runs -type d -name ".pytest_cache" -prune -exec rm -rf {} + 2>/dev/null || true
+          if [ -d "factory_runs" ]; then
+            git add factory_runs
+            if ! git diff --staged --quiet; then
+              git commit -m "factory: checkpoint & artifacts (${GITHUB_RUN_NUMBER})"
+              git push
+            else
+              echo "No artifact changes to commit."
+            fi
+          fi
+          
