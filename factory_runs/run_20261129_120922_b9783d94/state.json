@@ -1,0 +1,37 @@
+{
+  "run_id": "run_20261129_120922_b9783d94",
+  "created_at": "2026-11-29T12:09:22.831200+00:00",
+  "status": "PAUSED_QUOTA",
+  "prompt": "Build a complete, polished web application called TaskFlow: a personal task management system for students.  Users must be able to:  - Create, edit, delete and complete tasks. - Categorize tasks by subject or category. - Set deadlines and priorities. - Filter tasks by status and priority. - View tasks in a dashboard with summary statistics. - Persist data between sessions.  Requirements:  - Build a genuinely functional application, not a static mockup. - Implement all core functionality. - Use a clean, modern, responsive interface. - Include validation, error handling and empty states. - Use a sensible, maintainable architecture. - Include automated tests for core functionality. - Include documentation explaining how to run the application.  Prioritize a complete working product over unnecessary complexity. Verify the functionality before declaring completion.",
+  "mode": "single_mvp",
+  "count": 1,
+  "max_repairs": 1,
+  "prototypes": [],
+  "updated_at": "2026-11-29T12:09:22.831210+00:00",
+  "router": {
+    "calls": 2,
+    "prompt_chars": 4458,
+    "completion_chars": 0,
+    "disabled_targets": [
+      "gemini:gemini-2.5-flash",
+      "gemini:gemini-2.5-flash-lite"
+    ],
+    "events": [
+      {
+        "ts": "2026-11-29T12:09:22.965930+00:00",
+        "target": "gemini:gemini-2.5-flash",
+        "attempt": 1,
+        "status": "MODEL_UNAVAILABLE",
+        "detail": "{\n  \"error\": {\n    \"code\": 404,\n    \"message\": \"This model models/gemini-2.5-flash is no longer available to new users. Please update your c"
+      },
+      {
+        "ts": "2026-11-29T12:09:23.052041+00:00",
+        "target": "gemini:gemini-2.5-flash-lite",
+        "attempt": 1,
+        "status": "MODEL_UNAVAILABLE",
+        "detail": "{\n  \"error\": {\n    \"code\": 404,\n    \"message\": \"This model models/gemini-2.5-flash-lite is no longer available to new users. Please update y"
+      }
+    ]
+  },
+  "pause_reason": "gemini:gemini-2.5-flash-lite -> MODEL_UNAVAILABLE: {\n  \"error\": {\n    \"code\": 404,\n    \"message\": \"This model models/gemini-2.5-flash-lite is no longer available to new users. Please update your code to use models/gemini-3.5-flash-lite for the latest features and improvements. We recommend you to use"
+}
